@@ -16,9 +16,17 @@ my $logFH;
 my $imgForce    = 0;
 my $stopFile    = "/home/pi/stopfile";
 my $refreshFile = "/home/pi/refreshfile";
-my $logFile     = "/home/pi/logfile.log";
 my $baseDir     = "/mnt/flash";
 my @mediaDirs     = ();
+
+my $logFileName = TimeStamp();
+$logFileName =~ s/ /_/g;
+$logFileName =~ s/\:/\./;
+$logFileName .= ".log";
+my $logPath = "$baseDir/_app/log";
+my $logFile = "$logPath/$logFileName";
+$logFile = "$logPath/logfile.log";
+$logFile = "$logPath/$logFileName";
 
 my $videoIntervalTimeSec      =  5 * 60;
 my $announceIntervalTimeSec   = 13 * 60;
@@ -294,7 +302,9 @@ sub TimeStamp
     my ($sec,$min,$hour,$mday,$mon,$year,$wday,$yday,$isdst) = localtime(time);
     $year += 1900;
 
-    my $out = "$abbr[$mon] $mday $hour:$min";
+    my $format = "%s %02d %02d:%02d";
+    my $out = sprintf($format, $abbr[$mon], $mday, $hour, $min);
+
     return  $out;
     
 } # end of TimeStamp
@@ -303,4 +313,4 @@ sub PrintLog
 {
     print $logFH TimeStamp() . "@_" if($logger);
 
-}
+} # end of sub PrintLog()
