@@ -261,6 +261,8 @@ sub ShowImageFiles
     @imgSlice = map { s/$baseDir\/$imageDir\///; $_; } @imgSlice;
     PrintLog(" " . scalar(@imgSlice) . " images, $imageDir: " . join(", ", @imgSlice) ."\n");
 
+    # return if not images to display
+    return unless scalar (@imgSlice);
     my $cmd = "sudo /usr/bin/fbi ";
     $cmd .= "-autozoom ";
     $cmd .= "-t $imgTimeSec ";
