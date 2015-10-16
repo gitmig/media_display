@@ -8,32 +8,26 @@ use Switch;
 use File::Find::Rule;
 use File::Basename;
 use Getopt::Long;
+use Config::Simple;
 
-my $debug       = 0;
-my $dryRun      = 0;
-my $logger      = 0;
+my ($scriptName) = fileparse($0, (".pl"));
+my $debug        = 0;
+my $dryRun       = 0;
+my $logger       = 1;
 my $logFH;
-my $imgForce    = 0;
-my $stopFile    = "/home/pi/stopfile";
-my $refreshFile = "/home/pi/refreshfile";
-my $baseDir     = "/mnt/flash";
-my @mediaDirs     = ();
+my $imgForce     = 0;
+my $stopFile     = "/home/pi/stopfile";
+my $refreshFile  = "/home/pi/refreshfile";
+my $baseDir      = "/mnt/flash";
+my @mediaDirs    = ();
 
-my $logFileName = TimeStamp();
-$logFileName =~ s/ /_/g;
-$logFileName =~ s/\:/\./;
-$logFileName .= ".log";
-my $logPath = "$baseDir/_app/log";
-my $logFile = "$logPath/$logFileName";
-$logFile = "$logPath/logfile.log";
-$logFile = "$logPath/$logFileName";
+my $logFile = "$baseDir/_app/log/$scriptName.log." . TimeStamp("date");
 
-my $videoIntervalTimeSec      =  5 * 60;
-my $announceIntervalTimeSec   = 13 * 60;
+my $videoIntervalTimeSec      =  5 * 60;  # play videos for 5 mins
+my $announceIntervalTimeSec   =  8 * 60;  # show announce every 8 mins
 
 # setup options
 GetOptions( 'd|debug'     => \$debug,
-            'l|log'       => \$logger,
             'n|dryRun'    => \$dryRun,
             'm|mdir=s'    => \@mediaDirs,
             'i|img'       => \$imgForce,
@@ -41,7 +35,6 @@ GetOptions( 'd|debug'     => \$debug,
 
 # options interdependency
 $debug  = 1 if($dryRun);
-$logger = 1 if($debug);
 
 # include video directories
 # @mediaDirs = ("Inspire", "2015_Step_in_Time");
@@ -53,13 +46,18 @@ foreach my $d (@mediaDirs)
 push(@mediaDirs, $baseDir) if( !@mediaDirs );
 
 # exclude directories
-my @excludeDirs = ("2015_Nationals", 
+my @excludeDirs = (
+#                  "2015_Nationals", 
 #                  "2015_Comp_Kickoff"
+                   "2015_Strictly_Ballroom_Company"
                   );
 # @excludeDirs = ();
 
 # open log file
-open $logFH, ">", $logFile || warn " WARN: Can't open logfile: '$logFile'\n" if($logger);
+$logger = 0 unless (open $logFH, ">>", $logFile || warn " WARN: Can't open logfile: '$logFile'\n");
+
+# header for log file
+PrintLog(" [***] Starting '$0'\n");
 
 while (1)
 {
@@ -94,7 +92,9 @@ while (1)
         print " ERROR: no '*.mp4' files found in $baseDir\n";
         exit;
     }   
+
     print " ". scalar(@videoFiles) . " video files\n" if($debug);
+
     foreach my $f (@videoFiles)
     {
         print "video file: '$f'\n" if($debug);
@@ -114,7 +114,9 @@ while (1)
                    $rule->new);
     
     my @imageFiles = $rule->name("*.jpg")->in(@mediaDirs);
+
     print " ". scalar(@imageFiles) . " image files\n" if($debug);
+
     foreach my $f (@imageFiles)
     {
         #print "image file: '$f'\n" if($debug);
@@ -148,6 +150,7 @@ while (1)
         
         # video player command
         print " video cmd: '$cmd'\n" if($debug);
+
         # log video files played
         my $vf = $f;
         $vf =~ s/$baseDir\///;
@@ -157,7 +160,13 @@ while (1)
         # sleep 1;
 
         # terminate on stopFile
-        if(-e $stopFile) { print " Exiting $0, '$stopFile' FOUND\n"; exit;}
+        if(-e $stopFile) 
+	{ 
+	    my $msg = " Exiting $0, '$stopFile' FOUND\n";
+	    print "$msg"; 
+	    PrintLog($msg);
+	    exit;
+	}
 
         my $videoElapsedTime = time()-$videoStartTime;
         print " Elapsed video $videoElapsedTime of $videoIntervalTimeSec (s)\n" if($debug);
@@ -231,18 +240,6 @@ while (1)
 } # end of while(true)
 
 
-sub GetFileList # UNUSED
-{
-    # get parameters
-    my ($dir, $ext) = @_;
-    my @files = File::Find::Rule->file()->name("*.$ext")->in($dir);
-    # opendir(DIR, $dir) || die(" Can NOT open directory '$dir'");
-    # my @files = grep(/\.${ext}$/i, map{"$dir/$_"} readdir(DIR));
-    # closedir DIR;
-    return \@files;
-} # end of GetFileList()
-
-
 sub ShowImageFiles
 {
     # get parameters
@@ -300,12 +297,25 @@ sub ShowImageFiles
 
 sub TimeStamp
 {
+    my ($mode) = @_;
+    $mode = "log" if ( !defined $mode);
+
     my @abbr = qw(Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec);
     my ($sec,$min,$hour,$mday,$mon,$year,$wday,$yday,$isdst) = localtime(time);
-    $year += 1900;
 
-    my $format = "%s %02d %02d:%02d";
-    my $out = sprintf($format, $abbr[$mon], $mday, $hour, $min);
+    # adjust year anm month
+    $year += 1900;
+    $mon  += 1;
+
+    # default log format
+    my $format = "%s %02d %02d:%02d:%02d";
+    my $out = sprintf($format, $abbr[$mon], $mday, $hour, $min, $sec);
+
+    if($mode eq "date")
+    {
+	$format = "%02d-%02d";
+	$out = sprintf($format, $mon, $mday);
+    }
 
     return  $out;
     
