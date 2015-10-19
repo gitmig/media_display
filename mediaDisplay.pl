@@ -303,13 +303,15 @@ sub TimeStamp
     my @abbr = qw(Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec);
     my ($sec,$min,$hour,$mday,$mon,$year,$wday,$yday,$isdst) = localtime(time);
 
-    # adjust year anm month
+    my $monIdx = $mon;
+    # adjust year and month
     $year += 1900;
     $mon  += 1;
 
+
     # default log format
     my $format = "%s %02d %02d:%02d:%02d";
-    my $out = sprintf($format, $abbr[$mon], $mday, $hour, $min, $sec);
+    my $out = sprintf($format, $abbr[$monIdx], $mday, $hour, $min, $sec);
 
     if($mode eq "date")
     {
