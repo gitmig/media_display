@@ -1,4 +1,10 @@
 #!/usr/bin/perl -w
+#
+# Name: mediaDisplay.pl
+#
+# Desc: continous play of media files on raspberryPi
+#
+#
 
 use strict;
 use warnings;
@@ -8,56 +14,179 @@ use Switch;
 use File::Find::Rule;
 use File::Basename;
 use Getopt::Long;
-use Config::Simple;
+use File::Slurp;
+use Data::Dumper;
+$Data::Dumper::Indent = 1;
+$Data::Dumper::Sortkeys = 1;
+$Data::Dumper::Terse=1;
 
 my ($scriptName) = fileparse($0, (".pl"));
+
+# default options
+my $logger       = 1;
 my $debug        = 0;
 my $dryRun       = 0;
-my $logger       = 1;
-my $logFH;
 my $imgForce     = 0;
-my $stopFile     = "/home/pi/stopfile";
-my $refreshFile  = "/home/pi/refreshfile";
 my $baseDir      = "/mnt/flash";
 my @mediaDirs    = ();
+my @excludeDirs  = ();
+my $configFile   = "$scriptName.cfg";
+my $logDir       = "_app/log";
+my $logFile      = "$scriptName.log." . TimeStamp("date");
 
-my $logFile = "$baseDir/_app/log/$scriptName.log." . TimeStamp("date");
+my $stopFile     = "/home/pi/stopfile";
+my $refreshFile  = "/home/pi/refreshfile";
 
 my $videoIntervalTimeSec      =  5 * 60;  # play videos for 5 mins
 my $announceIntervalTimeSec   =  8 * 60;  # show announce every 8 mins
 
-# setup options
-GetOptions( 'd|debug'     => \$debug,
-            'n|dryRun'    => \$dryRun,
-            'm|mdir=s'    => \@mediaDirs,
-            'i|img'       => \$imgForce,
-            );
+#default options hash
+my %defaultOpts = (
+    'logger'      => $logger,
+    'debug'       => $debug, 
+    'dryRun'      => $dryRun,
+    'imgForce'    => $imgForce,
+    'baseDir'     => $baseDir,
+    'configFile'  => $configFile,
+    'logDir'      => $logDir,
+    'logFile'     => $logFile,
+    );
 
-# options interdependency
-$debug  = 1 if($dryRun);
+# array options
+@{$defaultOpts{'mediaDirs'}}   = @mediaDirs;
+@{$defaultOpts{'excludeDirs'}} = @excludeDirs;
 
-# include video directories
-# @mediaDirs = ("Inspire", "2015_Step_in_Time");
+# option processing 
+my @optSpec = ('debug|d', 
+	       'dryRun|n', 
+	       'imgForce|i',
+	       'logger!',
+	       'logDir=s',
+	       'logFile=s',
+	       'baseDir=s',
+	       'configFile|cfg=s',
+	       'mediaDirs|mediaDir|mDir=s@',
+	       'excludeDirs|excludeDir|exDir=s@',
+    );
+
+
+# Process command line options
+my %cli = ();
+GetOptions( \%cli, @optSpec);
+
+# debug & dryrun interdependency
+$debug = 1 if( exists($cli{'dryRun'}) && $cli{'dryRun'} );
+$debug = $cli{'debug'} if(exists($cli{'debug'}));
+
+# use configfile from command line (if provided)
+$configFile = $cli{'configFile'} if(exists($cli{'configFile'}));
+
+# Process config file options
+print " processing config file: '$configFile'\n" if($debug);
+my %cfg = ();
+if( -e $configFile) 
+{
+    # read file into string
+    my $cfgStr = File::Slurp::read_file($configFile);
+    
+    # remove comments
+    $cfgStr =~ s/#.*//g;   
+    
+    # process options from string
+    Getopt::Long::GetOptionsFromString($cfgStr, \%cfg, @optSpec);
+    
+    # debug & dryrun interdependency
+    $debug = 1 if( exists($cfg{'dryRun'}) && $cfg{'dryRun'} );
+    $debug = $cfg{'debug'} if( exists($cfg{'debug'}));
+}
+else
+{
+    print " WARNING: Config file: '$configFile', NOT found\n";
+}
+
+# combine options [cli overwrites cfg overwrites default]
+my %opts = (%defaultOpts, %cfg, %cli);
+
+# extract option from %opts hash
+$baseDir     = $opts{'baseDir'};
+$configFile  = $opts{'configFile'};
+$debug       = $opts{'debug'};
+$dryRun      = $opts{'dryRun'};
+@excludeDirs = @{$opts{'excludeDirs'}};
+$imgForce    = $opts{'imgForce'};
+$logDir      = $opts{'logDir'};
+$logFile     = $opts{'logFile'};
+$logger      = $opts{'logger'};
+@mediaDirs   = @{$opts{'mediaDirs'}};
+
+#
+# check options
+#
+# base dir must be absolute path (Fatal error)
+if( $baseDir !~ /^\//)
+{
+    print " ERROR: baseDir is not an absolute path, ";
+    print "\$baseDir: '$baseDir'\n";
+    exit;
+}
+
+# process options interdependency
+$debug = 1 if($dryRun);
+
+# prepend $baseDir to relative media dirs
 foreach my $d (@mediaDirs)
 {
    $d = "$baseDir/$d" unless $d =~ /^\//;
 }
-# set @mediaDirs to $baseDir if @mediaDirs is empty
+
+# set @mediaDirs to $baseDir if @mediaDirs is not specified
 push(@mediaDirs, $baseDir) if( !@mediaDirs );
 
-# exclude directories
-my @excludeDirs = (
-#                  "2015_Nationals", 
-#                  "2015_Comp_Kickoff"
-                   "2015_Strictly_Ballroom_Company"
-                  );
-# @excludeDirs = ();
+if($debug)
+{
+    # debug output of options hashes 
+    print " \%defaultOpts " . Dumper(\%defaultOpts);
+    print " \%cli " . Dumper(\%cli);
+    print " \%cfg file:'$configFile' " . Dumper(\%cfg);
+    print " (combined) \%opts " . Dumper(\%opts);
 
-# open log file
-$logger = 0 unless (open $logFH, ">>", $logFile || warn " WARN: Can't open logfile: '$logFile'\n");
+    # print options
+    print " \n OPTIONS:\n";
+    print " baseDir: '$baseDir'\n";
+    print " configFile: '$configFile'\n";
+    print " debug: '$debug'\n";
+    print " dryRun: '$dryRun'\n";
+    print " excludeDirs: '" . join "', ", @excludeDirs, "\n";
+    print " imgForce: '$imgForce'\n";
+    print " logDir: '$logDir'\n";
+    print " logFile: '$logFile'\n";
+    print " logger: '$logger'\n";
+    print " mediaDirs: '" . join "', ", @mediaDirs, "\n";
+    print "\n";
+}
 
-# header for log file
-PrintLog(" [***] Starting '$0'\n");
+
+# setup logging
+my $logFH;
+if($logger)
+{
+    # build full path to log file
+    $logDir  = "$baseDir/$logDir" unless $logDir =~ /^\//;
+    $logFile = "$logDir/$logFile" unless $logFile =~ /^\//;
+
+    print " logFile: '$logFile'\n" if($debug);
+    my $logOpened = open ($logFH, ">>", $logFile) or
+	warn " WARNING: Can't open logfile: '$logFile'\n";
+    $logger = 0 if(!defined $logOpened);
+    print " logger: '$logger'\n" if($debug);
+
+    # header for log file
+    PrintLog(" [***] Starting '$0'\n");
+}
+
+#----------
+# main loop
+#----------
 
 while (1)
 {
@@ -89,7 +218,8 @@ while (1)
     
     if( !@videoFiles )
     {
-        print " ERROR: no '*.mp4' files found in $baseDir\n";
+        print " ERROR: no '*.mp4' files found in '";
+	print join "' ", @mediaDirs, "\n";
         exit;
     }   
 
