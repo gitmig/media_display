@@ -6,20 +6,24 @@
 #
 #
 
+# standard modules
 use strict;
 use warnings;
 use List::Util qw(shuffle);
 use sigtrap qw(die normal-signals);
-use Switch;
-use File::Find::Rule;
-use File::Basename;
+use File::Basename;    
 use Getopt::Long;
-use File::Slurp;
-use Data::Dumper;
+
+# modules needed to install with apt-get
+use Data::Dumper;        # sudo apt-get install libdata-dump-perl
+use File::Find::Rule;    # sudo apt-get install libfile-find-rule-perl
+use File::Slurp;         # sudo apt-get install libfile-slurp-perl
+use Switch;              # sudo apt-get install libswitch-perl
 $Data::Dumper::Indent = 1;
 $Data::Dumper::Sortkeys = 1;
 $Data::Dumper::Terse=1;
 
+# get script name from command line
 my ($scriptName) = fileparse($0, (".pl"));
 
 # default options
@@ -34,6 +38,7 @@ my $configFile   = "$scriptName.cfg";
 my $logDir       = "_app/log";
 my $logFile      = "$scriptName.log." . TimeStamp("date");
 
+# special files
 my $stopFile     = "/home/pi/stopfile";
 my $refreshFile  = "/home/pi/refreshfile";
 
