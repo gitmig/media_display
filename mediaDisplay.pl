@@ -380,10 +380,6 @@ while (1)
         last if( -e $refreshFile );
 	
 
-################################
-	exit;
-
-
     } # end of foreach $f (@videoFiles)
     
 } # end of while(true)
