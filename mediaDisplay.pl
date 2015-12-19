@@ -19,9 +19,9 @@ use Data::Dumper;        # sudo apt-get install libdata-dump-perl
 use File::Find::Rule;    # sudo apt-get install libfile-find-rule-perl
 use File::Slurp;         # sudo apt-get install libfile-slurp-perl
 use Switch;              # sudo apt-get install libswitch-perl
-$Data::Dumper::Indent = 1;
+$Data::Dumper::Indent   = 1;
 $Data::Dumper::Sortkeys = 1;
-$Data::Dumper::Terse=1;
+$Data::Dumper::Terse    = 1;
 
 # get script name from command line
 my ($scriptName) = fileparse($0, (".pl"));
@@ -147,6 +147,22 @@ foreach my $d (@mediaDirs)
 # set @mediaDirs to $baseDir if @mediaDirs is not specified
 push(@mediaDirs, $baseDir) if( !@mediaDirs );
 
+# options print format
+my $excludeDirsList = join ", ", map { "'$_'" } @excludeDirs;
+my $mediaDirsList   = join ", ", map { "'$_'" } @mediaDirs;
+my @optsPrintFormat = (
+    " baseDir: '$baseDir'\n",
+    " configFile: '$configFile'\n",
+    " debug: '$debug'\n",
+    " dryRun: '$dryRun'\n",
+    " excludeDirs: $excludeDirsList\n",
+    " imgForce: '$imgForce'\n",
+    " logDir: '$logDir'\n",
+    " logFile: '$logFile'\n",
+    " logger: '$logger'\n",
+    " mediaDirs: $mediaDirsList\n",
+    );
+
 if($debug)
 {
     # debug output of options hashes 
@@ -157,16 +173,7 @@ if($debug)
 
     # print options
     print " \n OPTIONS:\n";
-    print " baseDir: '$baseDir'\n";
-    print " configFile: '$configFile'\n";
-    print " debug: '$debug'\n";
-    print " dryRun: '$dryRun'\n";
-    print " excludeDirs: '" . join "', ", @excludeDirs, "\n";
-    print " imgForce: '$imgForce'\n";
-    print " logDir: '$logDir'\n";
-    print " logFile: '$logFile'\n";
-    print " logger: '$logger'\n";
-    print " mediaDirs: '" . join "', ", @mediaDirs, "\n";
+    map { print $_} @optsPrintFormat;
     print "\n";
 }
 
@@ -187,7 +194,10 @@ if($logger)
 
     # header for log file
     PrintLog(" [***] Starting '$0'\n");
+    PrintLog(" OPTIONS\n");
+    map { PrintLog(" $_") } @optsPrintFormat if($logger);
 }
+
 
 #----------
 # main loop
@@ -196,11 +206,11 @@ if($logger)
 while (1)
 {
     # media hash
-    my %media = ();
-    my $videoStartTime    = time();
-    my $announceStartTime = time();
+    my %media     = ();
     my %videoTags = ();
     my %imageTags = ();
+    my $videoStartTime    = time();
+    my $announceStartTime = time();
 
     # read media (*.mp4, *.jpg) from '@mediaDirs' directory
     my $rule = File::Find::Rule->new; 
@@ -211,7 +221,7 @@ while (1)
                    ->discard,
                    $rule->new);
 
-    PrintLog(" Reading: '" . join "' ", @mediaDirs, "\n");
+    PrintLog(" Reading: $mediaDirsList\n");
 
     #  Video files (*.mp4)
     my @videoFiles = $rule->name("*.mp4")->in(@mediaDirs);
@@ -223,8 +233,7 @@ while (1)
     
     if( !@videoFiles )
     {
-        print " ERROR: no '*.mp4' files found in '";
-	print join "' ", @mediaDirs, "\n";
+        print " ERROR: no '*.mp4' files found in $mediaDirsList\n";
         exit;
     }   
 
@@ -234,7 +243,7 @@ while (1)
     {
         print "video file: '$f'\n" if($debug);
         my $p = dirname($f);
-        $p =~ s/$baseDir\///;
+        $p =~ s/^$baseDir\///;
         print "path: '$p'\n" if($debug);
         $videoTags{$p} = 1;
     }
@@ -256,12 +265,12 @@ while (1)
     {
         #print "image file: '$f'\n" if($debug);
         my $p = dirname($f);
-        $p =~ s/$baseDir\///;
+        $p =~ s/^$baseDir\///;
         #print "path: '$p'\n" if($debug);
         $imageTags{$p} = 1;
     }
     
-    foreach my $t (keys(%imageTags))
+    foreach my $t (sort keys(%imageTags))
     {
         $media{$t}{'files'} = [ shuffle( grep { /$t/ } @imageFiles ) ];
         $media{$t}{'idx1'}  = 0;
@@ -366,11 +375,16 @@ while (1)
             sleep 1;
         
         } # end of if($announceElapsedTime >= $announceIntervalTimeSec)
-
+	
         # check for refresh file (reprocess media directory)
         last if( -e $refreshFile );
+	
 
-        } # end of foreach $f (@videoFiles)
+################################
+	exit;
+
+
+    } # end of foreach $f (@videoFiles)
     
 } # end of while(true)
 
@@ -458,8 +472,11 @@ sub TimeStamp
     
 } # end of TimeStamp
 
+
 sub PrintLog 
 {
     print $logFH TimeStamp() . "@_" if($logger);
 
 } # end of sub PrintLog()
+
+
