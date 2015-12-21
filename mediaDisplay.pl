@@ -290,7 +290,8 @@ while (1)
     #
     foreach my $f (shuffle(@videoFiles))
     {
-        system('clear');        chomp($f);
+        system('clear');        
+	chomp($f);
         print " Playing '$f'\n" if($debug);
     
         # build video player command
@@ -318,7 +319,8 @@ while (1)
 	{ 
 	    my $msg = " Exiting $0, '$stopFile' FOUND\n";
 	    print "$msg"; 
-	    PrintLog($msg);	    exit;
+	    PrintLog($msg);
+	    exit;
 	}
 
         my $videoElapsedTime = time()-$videoStartTime;
