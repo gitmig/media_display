@@ -245,9 +245,16 @@ while (1)
         my $p = dirname($f);
         $p =~ s/^$baseDir\///;
         print "path: '$p'\n" if($debug);
-        $videoTags{$p} = 1;
+        $videoTags{$p}++;
     }
     
+    # log video tags
+    foreach my $t (sort(keys(%videoTags)))
+    {
+	my $num = sprintf("%3d", $videoTags{$t});
+	PrintLog("  $num videos: '$t'\n");
+    }
+
     #  Image files (*.jpg)
     $rule = File::Find::Rule->new; 
     $rule->or($rule->new
@@ -270,17 +277,20 @@ while (1)
         $imageTags{$p} = 1;
     }
     
-    foreach my $t (sort keys(%imageTags))
+    foreach my $t (sort(keys(%imageTags)))
     {
         $media{$t}{'files'} = [ shuffle( grep { /$t/ } @imageFiles ) ];
         $media{$t}{'idx1'}  = 0;
-        print " " . scalar(@{$media{$t}{'files'}}) . " '$t' image files\n" if($debug);       
+	my $c = sprintf("%4d", scalar(@{$media{$t}{'files'}}) );
+        print " $c images '$t'\n" if($debug);       
     }
     
+    #
+    # LOOP over all video files
+    #
     foreach my $f (shuffle(@videoFiles))
     {
-        system('clear');
-        chomp($f);
+        system('clear');        chomp($f);
         print " Playing '$f'\n" if($debug);
     
         # build video player command
@@ -308,8 +318,7 @@ while (1)
 	{ 
 	    my $msg = " Exiting $0, '$stopFile' FOUND\n";
 	    print "$msg"; 
-	    PrintLog($msg);
-	    exit;
+	    PrintLog($msg);	    exit;
 	}
 
         my $videoElapsedTime = time()-$videoStartTime;
