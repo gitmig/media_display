@@ -13,6 +13,7 @@ use List::Util qw(shuffle);
 use sigtrap qw(die normal-signals);
 use File::Basename;    
 use Getopt::Long;
+use Cwd;
 
 # modules needed to install with apt-get
 use Data::Dumper;        # sudo apt-get install libdata-dump-perl
@@ -25,6 +26,7 @@ $Data::Dumper::Terse    = 1;
 
 # get script name from command line
 my ($scriptName) = fileparse($0, (".pl"));
+my ($scriptDir)  = cwd();
 
 # default options
 my $logger       = 1;
@@ -34,13 +36,13 @@ my $imgForce     = 0;
 my $baseDir      = "/mnt/flash";
 my @mediaDirs    = ();
 my @excludeDirs  = ();
-my $configFile   = "$scriptName.cfg";
+my $configFile   = dirname($0) . "/$scriptName.cfg";
 my $logDir       = "_app/log";
 my $logFile      = "$scriptName.log." . TimeStamp("date");
 
 # special files
-my $stopFile     = "/home/pi/stopfile";
-my $refreshFile  = "/home/pi/refreshfile";
+my $stopFile     = dirname($0) . "/stopfile";
+my $refreshFile  = dirname($0) . "/refreshfile";
 
 my $videoIntervalTimeSec      =  5 * 60;  # play videos for 5 mins
 my $announceIntervalTimeSec   =  8 * 60;  # show announce every 8 mins
@@ -290,7 +292,7 @@ while (1)
     #
     foreach my $f (shuffle(@videoFiles))
     {
-        system('clear');        
+        system('clear');
 	chomp($f);
         print " Playing '$f'\n" if($debug);
     
