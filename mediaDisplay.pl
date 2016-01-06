@@ -46,6 +46,9 @@ my $refreshFile  = dirname($0) . "/refreshfile";
 
 my $videoIntervalTimeSec      =  5 * 60;  # play videos for 5 mins
 my $announceIntervalTimeSec   =  8 * 60;  # show announce every 8 mins
+#### $announceIntervalTimeSec   =  3 * 60;  # show announce every 8 mins
+
+
 
 #default options hash
 my %defaultOpts = (
@@ -241,6 +244,7 @@ while (1)
 
     print " ". scalar(@videoFiles) . " video files\n" if($debug);
 
+    # remove basedir and count number of video files
     foreach my $f (@videoFiles)
     {
         print "video file: '$f'\n" if($debug);
@@ -250,13 +254,21 @@ while (1)
         $videoTags{$p}++;
     }
     
-    # log video tags
+    # collect 'announce' video files
+    my @announceVideoFiles = grep { /\/Announce\//}  @videoFiles;
+    @videoFiles = grep { ! /\/Announce\// } @videoFiles if(scalar(@announceVideoFiles));
+    
+    # output video count to log
+    my $totalNumVideos = 0;
     foreach my $t (sort(keys(%videoTags)))
     {
+	$totalNumVideos += $videoTags{$t};
 	my $num = sprintf("%3d", $videoTags{$t});
 	PrintLog("  $num videos: '$t'\n");
     }
-
+    my $totalNum = sprintf("%3d", $totalNumVideos);
+    PrintLog("  $totalNum total videos\n");
+    
     #  Image files (*.jpg)
     $rule = File::Find::Rule->new; 
     $rule->or($rule->new
@@ -292,29 +304,8 @@ while (1)
     #
     foreach my $f (shuffle(@videoFiles))
     {
-        system('clear');
-	chomp($f);
-        print " Playing '$f'\n" if($debug);
-    
-        # build video player command
-        my $cmd = "/usr/bin/omxplayer ";
-#        $cmd .= "--blank ";
-        $cmd .= "--font-size 45 ";
-        $cmd .= "--no-ghost-box ";
-        $cmd .= "--align center ";
-        $cmd .= "\"$f\" ";
-        $cmd .= "> /dev/null ";
-        
-        # video player command
-        print " video cmd: '$cmd'\n" if($debug);
-
-        # log video files played
-        my $vf = $f;
-        $vf =~ s/$baseDir\///;
-        PrintLog(" video: $vf\n");
-
-        system($cmd) unless($dryRun);
-        # sleep 1;
+	# play video file
+	PlayVideoFile($f);
 
         # terminate on stopFile
         if(-e $stopFile) 
@@ -378,6 +369,13 @@ while (1)
     
         if( $announceElapsedTime >= $announceIntervalTimeSec)
         {
+	    # play video announcments
+	    foreach my $f (shuffle(@announceVideoFiles))
+	    {
+		PlayVideoFile($f);
+	    }
+
+	    # show announment images
             my $numImages  = 5;
             my $imgTimeSec = 6;
             my $imageDir     = "Announce";
@@ -489,3 +487,32 @@ sub PrintLog
 } # end of sub PrintLog()
 
 
+sub PlayVideoFile
+{
+    my ($f) = @_; 
+
+    system('clear');
+    chomp($f);
+    print " Playing '$f'\n" if($debug);
+    
+    # build video player command
+    my $cmd = "/usr/bin/omxplayer ";
+#   $cmd .= "--blank ";
+    $cmd .= "--font-size 45 ";
+    $cmd .= "--no-ghost-box ";
+    $cmd .= "--align center ";
+    $cmd .= "\"$f\" ";
+    $cmd .= "> /dev/null ";
+    
+    # video player command
+    print " video cmd: '$cmd'\n" if($debug);
+    
+    # log video files played
+    my $vf = $f;
+    $vf =~ s/$baseDir\///;
+    PrintLog(" video: $vf\n");
+    
+    system($cmd) unless($dryRun);
+    # sleep 1;
+    
+} # end of sub PlayVideoFile()
