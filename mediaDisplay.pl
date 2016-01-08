@@ -45,9 +45,7 @@ my $stopFile     = dirname($0) . "/stopfile";
 my $refreshFile  = dirname($0) . "/refreshfile";
 
 my $videoIntervalTimeSec      =  5 * 60;  # play videos for 5 mins
-my $announceIntervalTimeSec   =  8 * 60;  # show announce every 8 mins
-#### $announceIntervalTimeSec   =  3 * 60;  # show announce every 8 mins
-
+my $announceIntervalTimeSec   =  13 * 60;  # show announce every 13 mins
 
 
 #default options hash
@@ -214,10 +212,11 @@ while (1)
     my %media     = ();
     my %videoTags = ();
     my %imageTags = ();
-    my $videoStartTime    = time();
-    my $announceStartTime = time();
 
-    # read media (*.mp4, *.jpg) from '@mediaDirs' directory
+    # log top of loop
+    PrintLog(" Reading: $mediaDirsList\n");
+
+    #  read video files (*.mp4) from '@mediaDirs'
     my $rule = File::Find::Rule->new; 
     $rule->or($rule->new
                    ->directory
@@ -226,39 +225,38 @@ while (1)
                    ->discard,
                    $rule->new);
 
-    PrintLog(" Reading: $mediaDirsList\n");
-
-    #  Video files (*.mp4)
     my @videoFiles = $rule->name("*.mp4")->in(@mediaDirs);
     
+    # print number of video files on debug
+    print " ". scalar(@videoFiles) . " video files\n" if($debug);
+
     # shuffle loop
     for (1..5) { @videoFiles = shuffle(@videoFiles); }
     
-    print  join("\n", @videoFiles) . "\n" if($debug);
-    
+    # exit if no video files found
     if( !@videoFiles )
     {
         print " ERROR: no '*.mp4' files found in $mediaDirsList\n";
         exit;
     }   
 
-    print " ". scalar(@videoFiles) . " video files\n" if($debug);
-
-    # remove basedir and count number of video files
-    foreach my $f (@videoFiles)
+    # get unique list of video tags (video subdirs)
+    foreach my $f (sort(@videoFiles))
     {
+        ( my $t = dirname($f) ) =~ s/^$baseDir\///;
+        $videoTags{$t}++;
+        print "tag: '$t'\n" if( $videoTags{$t} == 1 && $debug);
         print "video file: '$f'\n" if($debug);
-        my $p = dirname($f);
-        $p =~ s/^$baseDir\///;
-        print "path: '$p'\n" if($debug);
-        $videoTags{$p}++;
     }
     
     # collect 'announce' video files
     my @announceVideoFiles = grep { /\/Announce\//}  @videoFiles;
-    @videoFiles = grep { ! /\/Announce\// } @videoFiles if(scalar(@announceVideoFiles));
+    if(scalar(@announceVideoFiles))
+    {
+	@videoFiles = grep { ! /\/Announce\// } @videoFiles;
+    }
     
-    # output video count to log
+    # output video count to logfile
     my $totalNumVideos = 0;
     foreach my $t (sort(keys(%videoTags)))
     {
@@ -269,7 +267,8 @@ while (1)
     my $totalNum = sprintf("%3d", $totalNumVideos);
     PrintLog("  $totalNum total videos\n");
     
-    #  Image files (*.jpg)
+
+    #  Read image files (*.jpg) from '@mediaDirs'
     $rule = File::Find::Rule->new; 
     $rule->or($rule->new
                    ->directory
@@ -280,25 +279,33 @@ while (1)
     
     my @imageFiles = $rule->name("*.jpg")->in(@mediaDirs);
 
+    # print number of images files on debug
     print " ". scalar(@imageFiles) . " image files\n" if($debug);
 
+    # get unique list of image tags (subdirs)
     foreach my $f (@imageFiles)
     {
         #print "image file: '$f'\n" if($debug);
-        my $p = dirname($f);
-        $p =~ s/^$baseDir\///;
+        ( my $p = dirname($f) )=~ s/^$baseDir\///;
         #print "path: '$p'\n" if($debug);
-        $imageTags{$p} = 1;
+        $imageTags{$p}++;
     }
     
+    # collect image files 
+    my $totalNumImageFiles = 0;
     foreach my $t (sort(keys(%imageTags)))
     {
-        $media{$t}{'files'} = [ shuffle( grep { /$t/ } @imageFiles ) ];
+        $media{$t}{'files'} = [shuffle(grep{/$t\/[^\/]+\.jpg/} @imageFiles )];
         $media{$t}{'idx1'}  = 0;
+	$totalNumImageFiles += scalar(@{$media{$t}{'files'}});
 	my $c = sprintf("%4d", scalar(@{$media{$t}{'files'}}) );
-        print " $c images '$t'\n" if($debug);       
+        PrintLog(" $c images '$t'\n");
     }
-    
+    my $totalImages = sprintf("%3d", $totalNumImageFiles);
+    PrintLog(" $totalImages total images\n");
+
+    my $videoStartTime    = time();
+    my $announceStartTime = time();
     #
     # LOOP over all video files
     #
@@ -311,7 +318,7 @@ while (1)
         if(-e $stopFile) 
 	{ 
 	    my $msg = " Exiting $0, '$stopFile' FOUND\n";
-	    print "$msg"; 
+	    print "$msg";
 	    PrintLog($msg);
 	    exit;
 	}
