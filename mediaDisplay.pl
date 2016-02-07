@@ -35,7 +35,7 @@ my $dryRun       = 0;
 my $imgForce     = 0;
 my $baseDir      = "/mnt/flash";
 my @mediaDirs    = ();
-my @excludeDirs  = ();
+my @excludeDirs  = ('exclude');
 my $configFile   = dirname($0) . "/$scriptName.cfg";
 my $logDir       = "_app/log";
 my $logFile      = "$scriptName.log." . TimeStamp("date");
@@ -504,7 +504,7 @@ sub PlayVideoFile
     
     # build video player command
     my $cmd = "/usr/bin/omxplayer ";
-#   $cmd .= "--blank ";
+    $cmd .= "--blank ";
     $cmd .= "--font-size 45 ";
     $cmd .= "--no-ghost-box ";
     $cmd .= "--align center ";
