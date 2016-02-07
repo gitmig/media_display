@@ -426,14 +426,14 @@ sub ShowImageFiles
     # return if not images to display
     return unless scalar (@imgSlice);
     my $cmd = "sudo /usr/bin/fbi ";
-    $cmd .= "-autozoom ";
+    $cmd .= "-a ";                # autozoom
     $cmd .= "-t $imgTimeSec ";
-    $cmd .= "-T 1 ";
+    $cmd .= "-T 1 ";              
     $cmd .= "-d /dev/fb0 ";
     $cmd .= "-random ";
     $cmd .= "-once ";
     $cmd .= "-noverbose ";
-    $cmd .= "-comments ";
+#    $cmd .= "-comments ";
     $cmd .= "@{$imgAref}[$idx1..$idx2]";
     $cmd .= "> /dev/null 2>&1 ";
     
@@ -500,13 +500,13 @@ sub PlayVideoFile
 {
     my ($f) = @_; 
 
-    system('clear');
+    system('clear') if(getpwuid($>) eq 'root');
     chomp($f);
     print " Playing '$f'\n" if($debug);
     
     # build video player command
     my $cmd = "/usr/bin/omxplayer ";
-    $cmd .= "--blank ";
+    $cmd .= "--blank "  if(getpwuid($>) eq 'root');
     $cmd .= "--font-size 45 ";
     $cmd .= "--no-ghost-box ";
     $cmd .= "--align center ";
