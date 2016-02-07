@@ -35,7 +35,7 @@ my $dryRun       = 0;
 my $imgForce     = 0;
 my $baseDir      = "/mnt/flash";
 my @mediaDirs    = ();
-my @excludeDirs  = ('exclude');
+my @excludeDirs  = ();
 my $configFile   = dirname($0) . "/$scriptName.cfg";
 my $logDir       = "_app/log";
 my $logFile      = "$scriptName.log." . TimeStamp("date");
@@ -150,6 +150,9 @@ foreach my $d (@mediaDirs)
 # set @mediaDirs to $baseDir if @mediaDirs is not specified
 push(@mediaDirs, $baseDir) if( !@mediaDirs );
 
+# add the default "exclude" to the beginning of @excludeDirs
+unshift(@excludeDirs, "exclude") unless ( grep { /^exclude$/} @excludeDirs);
+
 # options print format
 my $excludeDirsList = join ", ", map { "'$_'" } @excludeDirs;
 my $mediaDirsList   = join ", ", map { "'$_'" } @mediaDirs;
@@ -179,7 +182,6 @@ if($debug)
     map { print $_} @optsPrintFormat;
     print "\n";
 }
-
 
 # setup logging
 my $logFH;
