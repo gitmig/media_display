@@ -27,6 +27,7 @@ $Data::Dumper::Terse    = 1;
 # get script name from command line
 my ($scriptName) = fileparse($0, (".pl"));
 my ($scriptDir)  = cwd();
+my $logFH;
 
 # default options
 my $logger       = 1;
@@ -89,151 +90,152 @@ $debug = $cli{'debug'} if(exists($cli{'debug'}));
 # use configfile from command line (if provided)
 $configFile = $cli{'configFile'} if(exists($cli{'configFile'}));
 
-# Process config file options
-print " processing config file: '$configFile'\n" if($debug);
-my %cfg = ();
-if( -e $configFile) 
-{
-    # read file into string
-    my $cfgStr = File::Slurp::read_file($configFile);
-    
-    # remove comments
-    $cfgStr =~ s/#.*//g;   
-    
-    # process options from string
-    Getopt::Long::GetOptionsFromString($cfgStr, \%cfg, @optSpec);
-    
-    # debug & dryrun interdependency
-    $debug = 1 if( exists($cfg{'dryRun'}) && $cfg{'dryRun'} );
-    $debug = $cfg{'debug'} if( exists($cfg{'debug'}));
-}
-else
-{
-    print " WARNING: Config file: '$configFile', NOT found\n";
-}
 
-# combine options [cli overwrites cfg overwrites default]
-my %opts = (%defaultOpts, %cfg, %cli);
-
-# extract option from %opts hash
-$baseDir     = $opts{'baseDir'};
-$configFile  = $opts{'configFile'};
-$debug       = $opts{'debug'};
-$dryRun      = $opts{'dryRun'};
-@excludeDirs = @{$opts{'excludeDirs'}};
-$imgForce    = $opts{'imgForce'};
-$logDir      = $opts{'logDir'};
-$logFile     = $opts{'logFile'};
-$logger      = $opts{'logger'};
-@mediaDirs   = @{$opts{'mediaDirs'}};
-
-#
-# check options
-#
-# base dir must be absolute path (Fatal error)
-if( $baseDir !~ /^\//)
-{
-    print " ERROR: baseDir is not an absolute path, ";
-    print "\$baseDir: '$baseDir'\n";
-    exit;
-}
-
-# process options interdependency
-$debug = 1 if($dryRun);
-
-# prepend $baseDir to relative media dirs
-foreach my $d (@mediaDirs)
-{
-   $d = "$baseDir/$d" unless $d =~ /^\//;
-}
-
-# set @mediaDirs to $baseDir if @mediaDirs is not specified
-push(@mediaDirs, $baseDir) if( !@mediaDirs );
-
-# add the default "exclude" to the beginning of @excludeDirs
-unshift(@excludeDirs, "exclude") unless ( grep { /^exclude$/} @excludeDirs);
-
-# options print format
-my $excludeDirsList = join ", ", map { "'$_'" } @excludeDirs;
-my $mediaDirsList   = join ", ", map { "'$_'" } @mediaDirs;
-my @optsPrintFormat = (
-    " baseDir: '$baseDir'\n",
-    " configFile: '$configFile'\n",
-    " debug: '$debug'\n",
-    " dryRun: '$dryRun'\n",
-    " excludeDirs: $excludeDirsList\n",
-    " imgForce: '$imgForce'\n",
-    " logDir: '$logDir'\n",
-    " logFile: '$logFile'\n",
-    " logger: '$logger'\n",
-    " mediaDirs: $mediaDirsList\n",
-    );
-
-if($debug)
-{
-    # debug output of options hashes 
-    print " \%defaultOpts " . Dumper(\%defaultOpts);
-    print " \%cli " . Dumper(\%cli);
-    print " \%cfg file:'$configFile' " . Dumper(\%cfg);
-    print " (combined) \%opts " . Dumper(\%opts);
-
-    # print options
-    print " \n OPTIONS:\n";
-    map { print $_} @optsPrintFormat;
-    print "\n";
-}
-
-# setup logging
-my $logFH;
-if($logger)
-{
-    # build full path to log file
-    $logDir  = "$baseDir/$logDir" unless $logDir =~ /^\//;
-    $logFile = "$logDir/$logFile" unless $logFile =~ /^\//;
-
-    print " logFile: '$logFile'\n" if($debug);
-    my $logOpened = open ($logFH, ">>", $logFile) or
-	warn " WARNING: Can't open logfile: '$logFile'\n";
-    $logger = 0 if(!defined $logOpened);
-    print " logger: '$logger'\n" if($debug);
-
-    # header for log file
-    PrintLog(" [***] Starting '$0'\n");
-    PrintLog(" OPTIONS\n");
-    map { PrintLog(" $_") } @optsPrintFormat if($logger);
-}
-
-
-#----------
-# main loop
-#----------
+#############
+# Main Loop 
+#############
 
 while (1)
 {
+    
+
+    # Process config file options
+    print " processing config file: '$configFile'\n" if($debug);
+    my %cfg = ();
+    if( -e $configFile) 
+    {
+	# read file into string
+	my $cfgStr = File::Slurp::read_file($configFile);
+	
+	# remove comments
+	$cfgStr =~ s/#.*//g;   
+	
+	# process options from string
+	Getopt::Long::GetOptionsFromString($cfgStr, \%cfg, @optSpec);
+	
+	# debug & dryrun interdependency
+	$debug = 1 if( exists($cfg{'dryRun'}) && $cfg{'dryRun'} );
+	$debug = $cfg{'debug'} if( exists($cfg{'debug'}));
+    }
+    else
+    {
+	print " WARNING: Config file: '$configFile', NOT found\n";
+    }
+    
+    # combine options [cli overwrites cfg overwrites default]
+    my %opts = (%defaultOpts, %cfg, %cli);
+    
+    # extract option from %opts hash
+    $baseDir     = $opts{'baseDir'};
+    $configFile  = $opts{'configFile'};
+    $debug       = $opts{'debug'};
+    $dryRun      = $opts{'dryRun'};
+    @excludeDirs = @{$opts{'excludeDirs'}};
+    $imgForce    = $opts{'imgForce'};
+    $logDir      = $opts{'logDir'};
+    $logFile     = $opts{'logFile'};
+    $logger      = $opts{'logger'};
+    @mediaDirs   = @{$opts{'mediaDirs'}};
+    
+    #
+    # check options
+    #
+    # base dir must be absolute path (Fatal error)
+    if( $baseDir !~ /^\//)
+    {
+	print " ERROR: baseDir is not an absolute path, ";
+	print "\$baseDir: '$baseDir'\n";
+	exit;
+    }
+    
+    # process options interdependency
+    $debug = 1 if($dryRun);
+    
+    # prepend $baseDir to relative media dirs
+    foreach my $d (@mediaDirs)
+    {
+	$d = "$baseDir/$d" unless $d =~ /^\//;
+    }
+    
+    # set @mediaDirs to $baseDir if @mediaDirs is not specified
+    push(@mediaDirs, $baseDir) if( !@mediaDirs );
+    
+    # add the default "exclude" to the beginning of @excludeDirs
+    unshift(@excludeDirs, "exclude") unless ( grep { /^exclude$/} @excludeDirs);
+    
+    # options print format
+    my $excludeDirsList = join ", ", map { "'$_'" } @excludeDirs;
+    my $mediaDirsList   = join ", ", map { "'$_'" } @mediaDirs;
+    my @optsPrintFormat = (
+	" baseDir: '$baseDir'\n",
+	" configFile: '$configFile'\n",
+	" debug: '$debug'\n",
+	" dryRun: '$dryRun'\n",
+	" excludeDirs: $excludeDirsList\n",
+	" imgForce: '$imgForce'\n",
+	" logDir: '$logDir'\n",
+	" logFile: '$logFile'\n",
+	" logger: '$logger'\n",
+	" mediaDirs: $mediaDirsList\n",
+	);
+    
+    if($debug)
+    {
+	# debug output of options hashes 
+	print " \%defaultOpts " . Dumper(\%defaultOpts);
+	print " \%cli " . Dumper(\%cli);
+	print " \%cfg file:'$configFile' " . Dumper(\%cfg);
+	print " (combined) \%opts " . Dumper(\%opts);
+	
+	# print options
+	print " \n OPTIONS:\n";
+	map { print $_} @optsPrintFormat;
+	print "\n";
+    }
+    
+    # setup logging
+    if($logger)
+    {
+	# build full path to log file
+	$logDir  = "$baseDir/$logDir" unless $logDir =~ /^\//;
+	$logFile = "$logDir/$logFile" unless $logFile =~ /^\//;
+	
+	print " logFile: '$logFile'\n" if($debug);
+	my $logOpened = open ($logFH, ">>", $logFile) or
+	    warn " WARNING: Can't open logfile: '$logFile'\n";
+	$logger = 0 if(!defined $logOpened);
+	print " logger: '$logger'\n" if($debug);
+	
+	# header for log file
+	PrintLog(" [***] Starting '$0'\n");
+	PrintLog(" OPTIONS\n");
+	map { PrintLog(" $_") } @optsPrintFormat if($logger);
+    }
+    
     # media hash
     my %media     = ();
     my %videoTags = ();
     my %imageTags = ();
-
-    # log top of loop
+    
+    # log media directory
     PrintLog(" Reading: $mediaDirsList\n");
-
+    
     #  read video files (*.mp4) from '@mediaDirs'
     my $rule = File::Find::Rule->new; 
     $rule->or($rule->new
-                   ->directory
-                   ->name(@excludeDirs)
-                   ->prune
-                   ->discard,
-                   $rule->new);
-
+	           ->directory
+	           ->name(@excludeDirs)
+	           ->prune
+	           ->discard,
+	           $rule->new);
+    
     my @videoFiles = $rule->name("*.mp4")->in(@mediaDirs);
     
     # print number of video files on debug
     print " ". scalar(@videoFiles) . " video files\n" if($debug);
 
     # shuffle loop
-    my $randInt = 2 + int (rand(4));  # random int between [2,3,4,5]
+    my $randInt = RandInt(2, 5);  # random int between 2 and 5
     PrintLog(" Shuffle $randInt times\n");
     for (1..$randInt) { @videoFiles = shuffle(@videoFiles); }
     
@@ -402,7 +404,7 @@ while (1)
         # check for refresh file (reprocess media directory)
  	if( -e $refreshFile )
 	{
-	    my $msg = " Refreshing media, file: '$refreshFile' FOUND\n";
+	    my $msg = " Re-processing options, '$refreshFile' FOUND\n";
 	    PrintLog($msg);
 	    unlink( $refreshFile );
 	    last;
@@ -412,6 +414,11 @@ while (1)
     } # end of foreach $f (@videoFiles)
     
 } # end of while(true)
+
+##################
+# End of Main Loop 
+##################
+
 
 
 sub ShowImageFiles
@@ -534,3 +541,10 @@ sub PlayVideoFile
     # sleep 1;
     
 } # end of sub PlayVideoFile()
+
+sub RandInt
+{
+    my ($X, $Y) = @_;
+    return int( rand( $Y-$X+1 ) ) + $X; 
+
+} # end of sub RandInt()
