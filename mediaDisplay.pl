@@ -233,7 +233,9 @@ while (1)
     print " ". scalar(@videoFiles) . " video files\n" if($debug);
 
     # shuffle loop
-    for (1..5) { @videoFiles = shuffle(@videoFiles); }
+    my $randInt = 2 + int (rand(4));  # random int between [2,3,4,5]
+    PrintLog(" Shuffle $randInt times\n");
+    for (1..$randInt) { @videoFiles = shuffle(@videoFiles); }
     
     # exit if no video files found
     if( !@videoFiles )
@@ -322,6 +324,7 @@ while (1)
 	    my $msg = " Exiting $0, '$stopFile' FOUND\n";
 	    print "$msg";
 	    PrintLog($msg);
+	    unlink( $stopFile );
 	    exit;
 	}
 
@@ -397,7 +400,13 @@ while (1)
         } # end of if($announceElapsedTime >= $announceIntervalTimeSec)
 	
         # check for refresh file (reprocess media directory)
-        last if( -e $refreshFile );
+ 	if( -e $refreshFile )
+	{
+	    my $msg = " Refreshing media, file: '$refreshFile' FOUND\n";
+	    PrintLog($msg);
+	    unlink( $refreshFile );
+	    last;
+	}
 	
 
     } # end of foreach $f (@videoFiles)
