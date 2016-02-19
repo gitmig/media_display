@@ -41,6 +41,10 @@ my $configFile   = dirname($0) . "/$scriptName.cfg";
 my $logDir       = "_app/log";
 my $logFile      = "$scriptName.log." . TimeStamp("date");
 
+# for announce video files
+my $announceForce = 0;
+my $avIdx1        = 0;
+
 # special files
 my $stopFile     = dirname($0) . "/stopfile";
 my $refreshFile  = dirname($0) . "/refreshfile";
@@ -259,6 +263,7 @@ while (1)
     my @announceVideoFiles = grep { /\/Announce\//}  @videoFiles;
     if(scalar(@announceVideoFiles))
     {
+	print " Found " . scalar(@announceVideoFiles) . " announce video files\n" if($debug);
 	@videoFiles = grep { ! /\/Announce\// } @videoFiles;
     }
     
@@ -381,16 +386,37 @@ while (1)
         my $announceElapsedTime = time() - $announceStartTime;
         print " Elapsed announce $announceElapsedTime of $announceIntervalTimeSec (s)\n" if($debug);
     
-        if( $announceElapsedTime >= $announceIntervalTimeSec)
+	my $numAnnounce = 3;
+        if( $announceElapsedTime >= $announceIntervalTimeSec  or
+	    $announceForce
+	    )
         {
+	    # play a slice of @announceVideoFiles
+	    my $idx2 = $avIdx1 + ($numAnnounce-1);
+	    $idx2 = $#announceVideoFiles if($idx2 > $#announceVideoFiles);
+		
+	    print " Announce Video ($#announceVideoFiles), avIdx1: '$avIdx1, idx2: '$idx2'\n" if($debug);
 	    # play video announcments
-	    foreach my $f (shuffle(@announceVideoFiles))
+	    # foreach my $f (shuffle(@announceVideoFiles))
+	    foreach my $f (shuffle(@announceVideoFiles[$avIdx1..$idx2]))
 	    {
 		PlayVideoFile($f);
 	    }
 
+	    # recompute start of next slice
+	    $avIdx1 = $idx2+1;
+	    $avIdx1 = 0 if($avIdx1 > $#announceVideoFiles);
+	    
+	    # reshuffle announce video files if necessary
+	    if( $idx2 == $#announceVideoFiles )
+	    {
+		print " shuffling announce video files\n" if ($debug);
+		@announceVideoFiles = shuffle(@announceVideoFiles);
+	    }
+
+
 	    # show announment images
-            my $numImages  = 5;
+            my $numImages  = 3;
             my $imgTimeSec = 6;
             my $imageDir     = "Announce";
             ShowImageFiles($numImages, $imgTimeSec, $imageDir, \%media);
@@ -436,6 +462,8 @@ sub ShowImageFiles
     my @imgSlice = @{$imgAref}[$idx1..$idx2];
     print " ". scalar(@imgSlice) . " image files\n" if($debug);
     print join("\n", @imgSlice) . "\n" if($debug);
+
+    # truncate full path for log output
     @imgSlice = map { s/$baseDir\/$imageDir\///; $_; } @imgSlice;
     PrintLog(" " . scalar(@imgSlice) . " images, $imageDir: " . join(", ", @imgSlice) ."\n");
 
