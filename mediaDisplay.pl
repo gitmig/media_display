@@ -322,6 +322,7 @@ while (1)
 
     my $videoStartTime    = time();
     my $announceStartTime = time();
+
     #
     # LOOP over all video files
     #
@@ -370,8 +371,7 @@ while (1)
         # check for 'default' image dir????
         # currently plays images in base dir if no $tag match
         
-        
-            if($imageDir ne "")
+	    if($imageDir ne "")
             {
                 print " using '$imageDir' image files\n" if ($debug);
                 # adjust numImages base on image directory
