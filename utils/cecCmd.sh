@@ -1,0 +1,66 @@
+#!/bin/bash
+#
+# File: cecCmd.sh
+#
+
+logger=off
+if [[ -n "$2" ]] && [[ "$2" == "-l" ]]; then
+    logger=on
+fi
+
+# scriptname 
+scriptName=$(basename "$0")
+
+# full path to log file
+logPath="/mnt/flash/_app/log"
+logFile=${logPath}/mediaDisplay.log.$(/bin/date +%m-%d)
+
+
+# redirect stdout to logfile
+if [[ "$logger" == "on" ]]; then
+    exec 1>> ${logFile} 
+fi
+
+# cec-client command with options
+cec="cec-client -d 1 -s"
+
+
+case $1 in
+    "tv_status"|"tv_power")
+	echo -n "(cec) TV Status - " | ts
+	eval "echo 'pow 0' | ${cec} | grep power "
+	;;
+    
+    "tv_on")
+	echo -n "(cec) TV ON - " | ts
+	eval "echo 'on 0' | ${cec} | tail -n1"
+	;;
+    
+    "tv_off") 
+	echo -n "(cec) TV OFF - " | ts
+	eval "echo 'standby 0' | ${cec} | tail -n1"
+	;;
+    
+    "tv_mute")
+	echo -n "(cec) TV Mute - " | ts
+	eval "echo 'mute' | ${cec}"
+	;;
+    
+    "vol_down")
+	echo -n "(cec) Vol Down - " | ts
+	eval "echo "voldown" | ${cec}"
+	;;
+    
+    "vol_up")
+	echo -n "(cec) Vol Up - " | ts
+	eval "echo "volup" | ${cec}"
+	;;
+    
+    "active")
+	echo -n "(cec) Active - " | ts
+	eval "echo "as" | ${cec}"
+	;;
+    
+    *) echo "(cec) Unknown command '$1' " | ts ;;
+    
+esac

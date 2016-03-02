@@ -151,14 +151,17 @@ while (1)
 	print "\$baseDir: '$baseDir'\n";
 	exit;
     }
-    
+
+    # base dir must end with a /
+    $baseDir .= "/"  if( $baseDir !~ /\/$/);
+
     # process options interdependency
     $debug = 1 if($dryRun);
     
     # prepend $baseDir to relative media dirs
     foreach my $d (@mediaDirs)
     {
-	$d = "$baseDir/$d" unless $d =~ /^\//;
+	$d = "$baseDir$d" unless $d =~ /^\//;
     }
     
     # set @mediaDirs to $baseDir if @mediaDirs is not specified
@@ -201,7 +204,7 @@ while (1)
     if($logger)
     {
 	# build full path to log file
-	$logDir  = "$baseDir/$logDir" unless $logDir =~ /^\//;
+	$logDir  = "$baseDir$logDir" unless $logDir =~ /^\//;
 	$logFile = "$logDir/$logFile" unless $logFile =~ /^\//;
 	
 	print " logFile: '$logFile'\n" if($debug);
@@ -246,14 +249,16 @@ while (1)
     # exit if no video files found
     if( !@videoFiles )
     {
-        print " ERROR: no '*.mp4' files found in $mediaDirsList\n";
+	my $msg = " ERROR: no '*.mp4' files found in $mediaDirsList";
+        print "$msg\n";
+	PrintLog("$msg\n");
         exit;
     }   
 
     # get unique list of video tags (video subdirs)
     foreach my $f (sort(@videoFiles))
     {
-        ( my $t = dirname($f) ) =~ s/^$baseDir\///;
+        ( my $t = dirname($f) ) =~ s/^$baseDir//;
         $videoTags{$t}++;
         print "tag: '$t'\n" if( $videoTags{$t} == 1 && $debug);
         print "video file: '$f'\n" if($debug);
@@ -297,7 +302,7 @@ while (1)
     foreach my $f (@imageFiles)
     {
         #print "image file: '$f'\n" if($debug);
-        ( my $p = dirname($f) )=~ s/^$baseDir\///;
+        ( my $p = dirname($f) )=~ s/^$baseDir//;
         #print "path: '$p'\n" if($debug);
         $imageTags{$p}++;
     }
@@ -352,7 +357,8 @@ while (1)
             my $imageDir = "";
             foreach my $tag (reverse sort keys %media)
             {
-               # array of tags to match ("2015_Nationals", "bottom") from 2015_Nationals/bottom/*.jpg - imageTags key
+		# array of tags to match ("2015_Nationals", "bottom") 
+		#  from 2015_Nationals/bottom/*.jpg - imageTags key
                 my @tags = split("/", $tag);
                 # create pattern based on tag
                 my $pattern = join(".*",@tags);
@@ -438,6 +444,8 @@ while (1)
 	
 
     } # end of foreach $f (@videoFiles)
+
+    PrintLog(" Re-shuffeling video files\n");
     
 } # end of while(true)
 
@@ -464,7 +472,7 @@ sub ShowImageFiles
     print join("\n", @imgSlice) . "\n" if($debug);
 
     # truncate full path for log output
-    @imgSlice = map { s/$baseDir\/$imageDir\///; $_; } @imgSlice;
+    @imgSlice = map { s/$baseDir$imageDir\///; $_; } @imgSlice;
     PrintLog(" " . scalar(@imgSlice) . " images, $imageDir: " . join(", ", @imgSlice) ."\n");
 
     # return if not images to display
@@ -552,7 +560,7 @@ sub PlayVideoFile
     my $cmd = "/usr/bin/omxplayer ";
     $cmd .= "--blank "  if(getpwuid($>) eq 'root');
     $cmd .= "--font-size 45 ";
-    $cmd .= "--no-ghost-box ";
+    $cmd .= "--no-ghost-box " unless $f =~ /Heather Longhurst/;
     $cmd .= "--align center ";
     $cmd .= "\"$f\" ";
     $cmd .= "> /dev/null ";
@@ -562,7 +570,7 @@ sub PlayVideoFile
     
     # log video files played
     my $vf = $f;
-    $vf =~ s/$baseDir\///;
+    $vf =~ s/$baseDir//;
     PrintLog(" video: $vf\n");
     
     system($cmd) unless($dryRun);
