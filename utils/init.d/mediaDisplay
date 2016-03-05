@@ -1,6 +1,6 @@
 #! /bin/sh
 #
-# /etc/init.d/mediaDislpay
+# /etc/init.d/mediaDisplay
 #
 ### BEGIN INIT INFO
 # Provides:       mediaDisplay 
