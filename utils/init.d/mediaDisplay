@@ -16,8 +16,9 @@
 # Using the lsb functions to perform the log operations
 . /lib/lsb/init-functions
 
-DAEMON="/home/pi/mediaDisplay.pl"
-DAEMONOPTS=""
+MD_HOME=/home/pi
+DAEMON=$MD_HOME/mediaDisplay.pl
+DAEMONOPTS=
 
 NAME="$(basename $0)"
 PIDFILE=/var/run/$NAME.pid
