@@ -14,6 +14,7 @@ $comp = "2015 Dancesport Championship";
 $comp = "2016 Vancouver Challenge Cup";
 $comp = "2016 Quest for the Best";
 $comp = "2016 DanceSport Nationals";
+$comp = "2016 Portland Open";
 
 my $dir = Cwd::getcwd();
 
@@ -31,7 +32,8 @@ foreach my $file (@dirList)
         ($line1, $line2) = $file =~ /^\d+\-(.+)\(.+\)\s(.+)\.mp4/;
     }
 
-    if($comp eq "2016 Vancouver Challenge Cup" )
+    if($comp eq "2016 Vancouver Challenge Cup" || 
+	$comp eq "2016 Portland Open"            )
     {
         ($line1, $line2) = $file =~ /^\d+\-(.+)\s-\s(.+)\.mp4/;
     }
