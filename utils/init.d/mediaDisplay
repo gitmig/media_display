@@ -17,11 +17,39 @@
 . /lib/lsb/init-functions
 
 MD_HOME=/home/pi
-DAEMON=$MD_HOME/mediaDisplay.pl
+MD_PROG=mediaDisplay.pl
+DAEMON=$MD_HOME/$MD_PROG
 DAEMONOPTS=
 
 NAME="$(basename $0)"
 PIDFILE=/var/run/$NAME.pid
+
+# functions
+kill_rouge () {
+    i=0
+    PROGS="$MD_PROG omxplayer omxplayer.bin fbi"
+    for PROG in $PROGS
+    do 
+	if [ -n "$(ps fax | grep $PROG | grep -v grep)" ]; then
+	    killall $PROG
+	    i=$((i+1))
+	fi
+    done
+
+    if [ $i -gt 0 ]; then 
+	log_progress_msg "(rogue processes killed)"
+    else
+	log_progress_msg "(no rogue processes found)"
+    fi
+}
+
+remove_pidfile () {
+    # remove PIDFILE
+    if [ -f $PIDFILE ]; then
+	rm -f $PIDFILE
+    fi
+}
+
 
 # allow non-root user to query status
 if [ "$1" != "status" ]; then
@@ -36,16 +64,24 @@ case "$1" in
     
     start)
 	log_daemon_msg "Start" "$NAME"
-	# only start one?
-	if [ -f $DAEMON ]; then
-	    PID="$($DAEMON $DAEMONOPTS > /dev/null 2>&1 & echo $!)"
 
-            if [ -z $PID ]; then
+	if [ -f $DAEMON ]; then
+	    # check for running processes (only start one)
+	    if [ -z "$(ps fax | grep $MD_PROG | grep -v grep)" ]; then
+
+		PID="$($DAEMON $DAEMONOPTS > /dev/null 2>&1 & echo $!)"
+
+		if [ -n $PID ]; then
+		    echo $PID > $PIDFILE
+		    log_end_msg 0 # OK
+		else
+		    log_progess_msg "(ERROR: No PID returned!)"
+		    log_end_msg 1 #fail
+		fi
+	    else
+		log_progress_msg "(ERROR: '$MD_PROG' is already running)"
 		log_end_msg 1 #fail
-            else
-		echo $PID > $PIDFILE
-		log_end_msg 0 # OK
-            fi
+	    fi
 	else
 	    log_progress_msg "(ERROR: file NOT found '$DAEMON')"
 	    log_end_msg 1 #fail
@@ -54,47 +90,58 @@ case "$1" in
 
     status)
 	log_daemon_msg "Status" "$NAME"
+
         if [ -f $PIDFILE ]; then
-            PID="$(cat $PIDFILE)"
-            if [ -z "$(ps axf | grep ${PID} | grep -v grep)" ]; then
-		rm -f $PIDFILE
-		log_progress_msg "is NOT running, (zombie pidfile removed)"
-            else
+            PID=$(cat "$PIDFILE")
+	    #log_progress_msg "(PID:$PID)"
+	    if [ -n "$(ps axf | grep $PID | grep -v grep)" ]; then
 		log_progress_msg "is running"
+            else
+		remove_pidfile
+		log_progress_msg "is NOT running, (zombie PID file removed)"
             fi
         else
-            log_progress_msg "is NOT running"
+            if [ -n "$(ps fax | grep $MD_PROG | grep -v grep)" ]; then
+		log_progress_msg "is running ROGUE! (no PID file)"
+	    else
+		log_progress_msg "is NOT running"
+	    fi
         fi
 	log_end_msg 0 # OK
 	;;
 
     stop)
 	log_daemon_msg "Stop" "$NAME"
-        if [ -f $PIDFILE ]; then
-            PID=`cat $PIDFILE`
-	    kill -KILL -$(ps -o pgid= $PID | grep -o '[0-9]*')
-	    #kill -- -$(ps -o pgid= $PID | grep -o '[0-9]*')
-            rm -f $PIDFILE
-	    log_end_msg 0 # OK
-        else
-	    log_progress_msg "is NOT running (no pidfile found)"
+
+        if [ -z "$(ps fax | grep $MD_PROG | grep -v grep)" ]; then	    
+	    log_progress_msg "is NOT running"
 	    log_end_msg 1 # FAIL
+	else
+	    # stop by process ID
+            if [ -f $PIDFILE ]; then
+		PID=$(cat "$PIDFILE")
+	        # log_progress_msg "(PID:$PID)"
+		if [ -n "$PID" ]; then
+		    kill -KILL -$(ps -o pgid= $PID | grep -o '[0-9]*')
+	            #kill -- -$(ps -o pgid= $PID | grep -o '[0-9]*')
+		fi
+		remove_pidfile
+	    fi
+
+	    # check for rouge processes
+            if [ -n "$(ps fax | grep $MD_PROG | grep -v grep)" ]; then	    
+	        # stop by brute force
+		kill_rouge
+	    fi
+	    log_end_msg 0 # OK
         fi
 	;;
     
     clobber)
-        log_success_msg "Clobber: $NAME zombies terminated"
-	# kill any zombie programs (brute force)
-	for PROG in mediaDisplay.pl omxplayer omxplayer.bin fbi
-	do 
-	    if [ -n "`ps fax | grep $PROG | grep -v grep`" ]; then
-	    	killall $PROG
-	    fi
-	done
-	# remove PIDFILE
-        if [ -f $PIDFILE ]; then
-	    rm -f $PIDFILE
-	fi
+        log_daemon_msg "Clobber" "$NAME"
+	kill_rouge
+	remove_pidfile
+	log_end_msg 0 # OK
 	;;
 
     restart)
