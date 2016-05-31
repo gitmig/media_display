@@ -10,11 +10,11 @@ fi
 
 # scriptname 
 scriptName=$(basename "$0")
+name="${scriptName%.*}"
 
 # full path to log file
-logPath="/mnt/flash/_app/log"
-logFile=${logPath}/mediaDisplay.log.$(/bin/date +%m-%d)
-
+logPath="/var/log/$name"
+logFile=${logPath}/cecCmd.log.$(/bin/date +%m-%d)
 
 # redirect stdout to logfile
 if [[ "$logger" == "on" ]]; then
