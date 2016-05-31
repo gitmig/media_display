@@ -38,7 +38,7 @@ my $baseDir      = "/mnt/flash";
 my @mediaDirs    = ();
 my @excludeDirs  = ();
 my $configFile   = dirname($0) . "/$scriptName.cfg";
-my $logDir       = "_app/log";
+my $logDir       = "/var/log/$scriptName";
 my $logFile      = "$scriptName.log." . TimeStamp("date");
 
 # for announce video files
@@ -573,6 +573,7 @@ sub PlayVideoFile
     $vf =~ s/$baseDir//;
     PrintLog(" video: $vf\n");
     
+    # execute command to play video file
     system($cmd) unless($dryRun);
     # sleep 1;
     
@@ -580,6 +581,7 @@ sub PlayVideoFile
 
 sub RandInt
 {
+    # returns a random integer between $X and $Y
     my ($X, $Y) = @_;
     return int( rand( $Y-$X+1 ) ) + $X; 
 
