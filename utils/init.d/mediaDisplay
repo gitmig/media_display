@@ -67,7 +67,7 @@ case "$1" in
 
 	if [ -f $DAEMON ]; then
 	    # check for running processes (only start one)
-	    if [ -z "$(ps fax | grep $MD_PROG | grep -v grep)" ]; then
+	    if [ -z "$(ps fax | grep perl | grep $MD_PROG | grep -v grep)" ]; then
 
 		PID="$($DAEMON $DAEMONOPTS > /dev/null 2>&1 & echo $!)"
 
@@ -101,7 +101,7 @@ case "$1" in
 		log_progress_msg "is NOT running, (zombie PID file removed)"
             fi
         else
-            if [ -n "$(ps fax | grep $MD_PROG | grep -v grep)" ]; then
+            if [ -n "$(ps fax | grep perl | grep $MD_PROG | grep -v grep)" ]; then
 		log_progress_msg "is running ROGUE! (no PID file)"
 	    else
 		log_progress_msg "is NOT running"
@@ -112,8 +112,7 @@ case "$1" in
 
     stop)
 	log_daemon_msg "Stop" "$NAME"
-
-        if [ -z "$(ps fax | grep $MD_PROG | grep -v grep)" ]; then	    
+        if [ -z "$(ps fax | grep perl | grep $MD_PROG | grep -v grep)" ]; then
 	    log_progress_msg "is NOT running"
 	    log_end_msg 1 # FAIL
 	else
@@ -129,7 +128,7 @@ case "$1" in
 	    fi
 
 	    # check for rouge processes
-            if [ -n "$(ps fax | grep $MD_PROG | grep -v grep)" ]; then	    
+            if [ -n "$(ps fax | grep perl | grep $MD_PROG | grep -v grep)" ]; then
 	        # stop by brute force
 		kill_rouge
 	    fi
