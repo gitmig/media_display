@@ -392,7 +392,7 @@ while (1)
         my $announceElapsedTime = time() - $announceStartTime;
         print " Elapsed announce $announceElapsedTime of $announceIntervalTimeSec (s)\n" if($debug);
     
-	my $numAnnounce = 3;
+	my $numAnnounce = 2;
         if( $announceElapsedTime >= $announceIntervalTimeSec  or
 	    $announceForce
 	    )
@@ -486,8 +486,8 @@ sub ShowImageFiles
     $cmd .= "-once ";
     $cmd .= "-noverbose ";
 #    $cmd .= "-comments ";
-    $cmd .= "@{$imgAref}[$idx1..$idx2]";
-    $cmd .= "> /dev/null 2>&1 ";
+    $cmd .= join ' ', map {qq("$_")} grep {$_} @{$imgAref}[$idx1..$idx2];
+    $cmd .= " > /dev/null 2>&1 ";
     
     print " image cmd: '$cmd'\n" if($debug);
     system($cmd) unless($dryRun);
