@@ -34,6 +34,7 @@ case $1 in
     "tv_on")
     echo -n "(cec) TV ON - " | ts
     eval "echo 'on 0' | ${cec} | tail -n1"
+    eval "/usr/bin/tvservice -s"
     ;;
     
     "tv_off") 
