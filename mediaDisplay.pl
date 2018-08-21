@@ -27,6 +27,8 @@ $Data::Dumper::Terse    = 1;
 # get script name from command line
 my ($scriptName) = fileparse($0, (".pl"));
 my ($scriptDir)  = cwd();
+
+# logfile handle
 my $logFH;
 
 # default options
