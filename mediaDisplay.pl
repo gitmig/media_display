@@ -42,6 +42,7 @@ my @excludeDirs  = ();
 my $configFile   = dirname($0) . "/$scriptName.cfg";
 my $logDir       = "/var/log/$scriptName";
 my $logFile      = "$scriptName.log." . TimeStamp("date");
+my $useVLC       = 0;
 
 # for announce video files
 my $announceForce = 0;
@@ -65,6 +66,7 @@ my %defaultOpts = (
     'configFile'  => $configFile,
     'logDir'      => $logDir,
     'logFile'     => $logFile,
+    'useVLC'      => $useVLC,
     );
 
 # array options
@@ -82,6 +84,7 @@ my @optSpec = ('debug|d',
 	       'configFile|cfg=s',
 	       'mediaDirs|mediaDir|mDir=s@',
 	       'excludeDirs|excludeDir|exDir=s@',
+	       'useVLC|vlc',
     );
 
 
@@ -142,6 +145,7 @@ while (1)
     $logFile     = $opts{'logFile'};
     $logger      = $opts{'logger'};
     @mediaDirs   = @{$opts{'mediaDirs'}};
+    $useVLC      = $opts{'useVLC'};
     
     #
     # check options
@@ -178,6 +182,7 @@ while (1)
     my @optsPrintFormat = (
 	" baseDir: '$baseDir'\n",
 	" configFile: '$configFile'\n",
+	" useVLC: '$useVLC'\n",
 	" debug: '$debug'\n",
 	" dryRun: '$dryRun'\n",
 	" excludeDirs: $excludeDirsList\n",
@@ -447,6 +452,9 @@ while (1)
 
     } # end of foreach $f (@videoFiles)
 
+    # only process once for debug mode
+    last if ($debug);
+
     PrintLog(" Re-shuffeling video files\n");
     
 } # end of while(true)
@@ -559,6 +567,7 @@ sub PlayVideoFile
     print " Playing '$f'\n" if($debug);
     
     # build video player command
+    # OMXPLAYER
     my $cmd = "/usr/bin/omxplayer ";
     $cmd .= "--blank "  if(getpwuid($>) eq 'root');
     $cmd .= "--font-size 45 ";
@@ -566,7 +575,20 @@ sub PlayVideoFile
     $cmd .= "--align center ";
     $cmd .= "\"$f\" ";
     $cmd .= "> /dev/null ";
-    
+ 
+    if ($useVLC) {
+    	# VLC
+    	$cmd = "/usr/bin/vlc ";
+    	# $cmd .= "-vvv ";
+    	$cmd .= "-I ncurses ";
+    	#    $cmd .= "--vout mmal_vout ";
+    	$cmd .= "--fbdev /dev/fb0 ";
+    	$cmd .= "--no-video-title-show ";
+    	$cmd .= "--sub-text-scale 75 ";
+    	$cmd .= "--play-and-exit ";
+    	$cmd .= "\"$f\" ";
+    }
+
     # video player command
     print " video cmd: '$cmd'\n" if($debug);
     
