@@ -584,7 +584,7 @@ sub PlayVideoFile
     	#    $cmd .= "--vout mmal_vout ";
     	$cmd .= "--fbdev /dev/fb0 ";
     	$cmd .= "--no-video-title-show ";
-    	$cmd .= "--sub-text-scale 75 ";
+    	$cmd .= "--sub-text-scale 70 ";
     	$cmd .= "--play-and-exit ";
     	$cmd .= "\"$f\" ";
     }
