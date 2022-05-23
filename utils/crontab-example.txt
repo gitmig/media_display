@@ -1,0 +1,53 @@
+MAILTO=pbdpi@migsworld.com
+# * * * * * echo blah
+
+# weaved remot3.it
+@reboot  /usr/bin/weavedstart.sh
+
+# every 4 hours - ping to keep network conneciton alive
+0 */4 * * * /bin/ping -c 4 www.google.com > /dev/null
+
+# TV Control
+# (Mon-Fri) TV Power ON/OFF from 3:30pm to 9:30pm
+30 15 * * 1-5  /home/pi/cecCmd.sh tv_on  -l
+30 21 * * 1-5  /home/pi/cecCmd.sh tv_off -l
+
+# (Sat) TV Power ON/OFF from 8am to 1pm
+0 08 * * 6  /home/pi/cecCmd.sh tv_on  -l
+## 0 13 * * 6  /home/pi/cecCmd.sh tv_off -l
+
+# (Sat) TV Power ON/OFF from 6:30pm to 10pm
+30 18 * * 6 /home/pi/cecCmd.sh tv_on  -l
+0  22 * * 6 /home/pi/cecCmd.sh tv_off -l
+#-- off at 11pm for live band & summer dance hours
+#0  23 * * 6 /home/pi/cecCmd.sh tv_off -l
+
+# (Sun) TV Power ON/OFF from 3pm to 9pm
+0 15 * * 0  /home/pi/cecCmd.sh tv_on  -l
+0 21 * * 0  /home/pi/cecCmd.sh tv_off -l
+
+# hourly query of TV status (5min after the hour)
+# @hourly  /home/pi/cecCmd.sh tv_status -l
+5 * * * *  /home/pi/cecCmd.sh tv_status -l
+
+# (Mon-Fri) mediaDisplay START/STOP from 3:29pm to 9:31pm
+29 15 * * 1-5  /etc/init.d/mediaDisplay start > /dev/null
+31 21 * * 1-5  /etc/init.d/mediaDisplay stop  > /dev/null
+
+# (Sat) mediaDisplay START/STOP from 7:59am to 1:01pm
+59 07 * * 6  /etc/init.d/mediaDisplay start > /dev/null
+## 01 13 * * 6  /etc/init.d/mediaDisplay stop  > /dev/null
+
+# (Sat) mediaDisplay START/STOP from 6:29pm to 10:01pm
+29 18 * * 6 /etc/init.d/mediaDisplay start > /dev/null
+01 22 * * 6 /etc/init.d/mediaDisplay stop  > /dev/null
+#-- stop at 11:05pm for live band  & summer dance hours
+#05 23 * * 6 /etc/init.d/mediaDisplay stop  > /dev/null
+
+# (Sun) mediaDisplay START/STOP from 2:59pm to 9:01pm
+59 14 * * 0  /etc/init.d/mediaDisplay start > /dev/null
+01 21 * * 0  /etc/init.d/mediaDisplay stop  > /dev/null
+
+# mail logs sent at 11:30pm
+30 23 * * * /home/pi/mailLogFile.sh
+
