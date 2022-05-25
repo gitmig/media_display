@@ -1,6 +1,7 @@
 #!/bin/bash
 
-# add variable to /boot/config to fix video to 1080p60
+# add the followin lines to /boot/config for 
+# constant output of 1080p60 over HDMI
 
 sudo tee -a /boot/config.txt > /dev/null << EOF 
 

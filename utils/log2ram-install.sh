@@ -5,3 +5,7 @@ sudo wget -O /usr/share/keyrings/azlux-archive-keyring.gpg  https://azlux.fr/rep
 sudo apt update
 sudo apt install log2ram
 
+# increase log size
+sudo sed -i 's/SIZE=40M/SIZE=128M/' /etc/log2ram.conf
+
+echo -e  '\nNOTE: need to reboot to finsh log2ram setup\n'
