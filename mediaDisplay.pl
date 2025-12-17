@@ -6,6 +6,7 @@
 #
 #
 
+
 # standard modules
 use strict;
 use warnings;
@@ -578,9 +579,12 @@ sub PlayVideoFile
  
     if ($useVLC) {
     	# VLC
-    	$cmd = "/usr/bin/vlc ";
+	# $cmd = "/usr/bin/vlc ";
+    	$cmd = "/usr/bin/cvlc ";
+    	$cmd .= "-q ";
     	# $cmd .= "-vvv ";
-    	$cmd .= "-I ncurses ";
+	#$cmd .= "--intf rc ";
+	# $cmd .= "ncurses ";
     	#    $cmd .= "--vout mmal_vout ";
     	$cmd .= "--fbdev /dev/fb0 ";
     	$cmd .= "--no-video-title-show ";
